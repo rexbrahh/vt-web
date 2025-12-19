@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "bun run --hot server.ts",
     "build": "bun build index.ts --outdir=dist --minify",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "start": "bun run server.ts"
   },
   "devDependencies": {
     "@types/bun": "latest",

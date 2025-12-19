@@ -1,0 +1,36 @@
+# Dependencies
+node_modules
+
+# Git
+.git
+.gitignore
+
+# External source
+ghostty/
+
+# IDE
+.idea
+.vscode
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Build artifacts
+dist
+out
+*.tgz
+
+# Logs
+*.log
+logs
+
+# Environment files
+.env
+.env.*
+
+# Documentation (not needed in prod)
+README.md
+CLAUDE.md

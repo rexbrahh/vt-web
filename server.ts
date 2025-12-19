@@ -1,10 +1,8 @@
 /**
- * Development server for the libghostty-vt Web Demo
+ * Server for the libghostty-vt Web Demo
  *
  * Includes COOP/COEP headers for SharedArrayBuffer support (required for Vim WASM)
  */
-
-import index from "./public/index.html";
 
 // Security headers required for SharedArrayBuffer (used by Vim WASM threading)
 const securityHeaders = {
@@ -26,13 +24,20 @@ function withSecurityHeaders(response: Response): Response {
 }
 
 const server = Bun.serve({
-  port: 3000,
-  routes: {
-    "/": index,
-  },
+  port: process.env.PORT ? parseInt(process.env.PORT) : 3000,
   async fetch(req) {
     const url = new URL(req.url);
     const path = url.pathname;
+
+    // Serve index.html with security headers
+    if (path === "/" || path === "/index.html") {
+      const file = Bun.file("./public/index.html");
+      return withSecurityHeaders(
+        new Response(file, {
+          headers: { "Content-Type": "text/html; charset=utf-8" },
+        }),
+      );
+    }
 
     // Serve WASM files
     if (path.startsWith("/wasm/") && path.endsWith(".wasm")) {
@@ -99,15 +104,31 @@ const server = Bun.serve({
       }
     }
 
-    // Serve TypeScript files (Bun transpiles on the fly)
+    // Serve TypeScript files - transpile and bundle on the fly
     if (path.endsWith(".ts")) {
       const filePath = path.startsWith("/") ? "." + path : path;
-      const file = Bun.file(filePath);
-      return withSecurityHeaders(
-        new Response(file, {
-          headers: { "Content-Type": "application/javascript" },
-        }),
-      );
+      try {
+        // Use Bun's bundler to transpile TypeScript
+        const result = await Bun.build({
+          entrypoints: [filePath],
+          minify: process.env.NODE_ENV === "production",
+        });
+
+        if (result.success && result.outputs.length > 0) {
+          const output = result.outputs[0];
+          return withSecurityHeaders(
+            new Response(output, {
+              headers: { "Content-Type": "application/javascript" },
+            }),
+          );
+        } else {
+          console.error("Build failed:", result.logs);
+          return new Response("Build failed", { status: 500 });
+        }
+      } catch (err) {
+        console.error("Transpile error:", err);
+        return new Response(`Transpile error: ${err}`, { status: 500 });
+      }
     }
 
     // 404
